@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prédiction Espèces Invasives - Tunisie</title>
+
+    <!-- Bootstrap CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Leaflet CSS pour la carte -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <!-- Font Awesome pour les icônes -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f0f8f0;
+      }
+
+      #map {
+        height: 500px;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .header {
+        background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+        color: white;
+        padding: 30px 0;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .card {
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+      }
+
+      .legend {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        margin-right: 10px;
+      }
+
+      .btn-custom {
+        background-color: #27ae60;
+        color: white;
+        border: none;
+        padding: 10px 25px;
+        border-radius: 5px;
+        font-weight: bold;
+        margin: 5px;
+      }
+
+      .btn-custom:hover {
+        background-color: #229954;
+        color: white;
+      }
+
+      .btn-excel {
+        background-color: #16a085;
+        color: white;
+      }
+
+      .btn-excel:hover {
+        background-color: #138d75;
+        color: white;
+      }
+
+      .btn-report {
+        background-color: #e74c3c;
+        color: white;
+      }
+
+      .btn-report:hover {
+        background-color: #c0392b;
+        color: white;
+      }
+
+      .btn-satellite {
+        background-color: #3498db;
+        color: white;
+      }
+
+      .btn-satellite:hover {
+        background-color: #2980b9;
+        color: white;
+      }
+
+      .loading {
+        display: none;
+        text-align: center;
+        padding: 20px;
+      }
+
+      .spinner-border {
+        color: #27ae60;
+      }
+
+      .stats-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+      }
+
+      .stat-number {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #27ae60;
+      }
+
+      .stat-label {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+      }
+
+      .chart-container {
+        position: relative;
+        height: 300px;
+        margin-top: 20px;
+      }
+
+      .species-type-badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        margin-left: 10px;
+      }
+
+      .badge-plant {
+        background-color: #27ae60;
+        color: white;
+      }
+
+      .badge-animal {
+        background-color: #e67e22;
+        color: white;
+      }
+
+      .modal-header {
+        background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+        color: white;
+      }
+
+      .report-preview {
+        max-width: 100%;
+        max-height: 300px;
+        border-radius: 8px;
+        margin-top: 10px;
+      }
+
+      .ndvi-indicator {
+        display: inline-block;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        text-align: center;
+        line-height: 30px;
+        color: white;
+        font-weight: bold;
+        font-size: 0.8rem;
+      }
+
+      .ndvi-high {
+        background-color: #27ae60;
+      }
+
+      .ndvi-medium {
+        background-color: #f39c12;
+      }
+
+      .ndvi-low {
+        background-color: #e74c3c;
+      }
+
+      .citizen-report-card {
+        border-left: 4px solid #27ae60;
+        margin-bottom: 15px;
+      }
+
+      .priority-badge {
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 0.8rem;
+        font-weight: bold;
+      }
+
+      .priority-1 {
+        background-color: #3498db;
+        color: white;
+      }
+
+      .priority-2 {
+        background-color: #f1c40f;
+        color: #333;
+      }
+
+      .priority-3 {
+        background-color: #e67e22;
+        color: white;
+      }
+
+      .priority-4 {
+        background-color: #e74c3c;
+        color: white;
+      }
+
+      .fab-container {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        z-index: 1000;
+      }
+
+      .fab-button {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background-color: #e74c3c;
+        color: white;
+        border: none;
+        font-size: 24px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .fab-button:hover {
+        transform: scale(1.1);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- En-tête -->
+    <div class="header">
+      <div class="container">
+        <h1 class="text-center">
+          🌍 Système de Prédiction d'Espèces Invasives
+        </h1>
+        <p class="text-center mb-0">
+          Office National de la Protection des Végétaux - Tunisie
+        </p>
+      </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="container">
+      <!-- Onglets de navigation -->
+      <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link active"
+            id="analysis-tab"
+            data-bs-toggle="tab"
+            data-bs-target="#analysis"
+            type="button"
+          >
+            <i class="fas fa-chart-line"></i> Analyse & Prédictions
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link"
+            id="satellite-tab"
+            data-bs-toggle="tab"
+            data-bs-target="#satellite"
+            type="button"
+          >
+            <i class="fas fa-satellite"></i> Imagerie Satellite NDVI
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link"
+            id="reports-tab"
+            data-bs-toggle="tab"
+            data-bs-target="#reports"
+            type="button"
+          >
+            <i class="fas fa-users"></i> Signalements Citoyens
+          </button>
+        </li>
+      </ul>
+
+      <!-- Contenu des onglets -->
+      <div class="tab-content" id="myTabContent">
+        <!-- ========== ONGLET 1: ANALYSE & PRÉDICTIONS ========== -->
+        <div class="tab-pane fade show active" id="analysis" role="tabpanel">
+          <!-- Formulaire de sélection -->
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title">🔍 Sélectionnez vos critères</h3>
+              <form id="searchForm">
+                <div class="row">
+                  <div class="col-md-5">
+                    <label for="species" class="form-label"
+                      >Espèce invasive</label
+                    >
+                    <select class="form-select" id="species" required>
+                      <option value="">-- Choisir une espèce --</option>
+                      <optgroup label="🌿 Plantes">
+                        <option value="Ambrosia artemisiifolia">
+                          Ambrosia artemisiifolia (Ambroisie)
+                        </option>
+                        <option value="Lantana camara">
+                          Lantana camara (Lantanier)
+                        </option>
+                        <option value="Acacia saligna">Acacia saligna</option>
+                        <option value="Eichhornia crassipes">
+                          Eichhornia crassipes (Jacinthe d'eau)
+                        </option>
+                        <option value="Opuntia ficus-indica">
+                          Opuntia ficus-indica (Figuier de Barbarie)
+                        </option>
+                        <option value="Carpobrotus edulis">
+                          Carpobrotus edulis (Griffe de sorcière)
+                        </option>
+                      </optgroup>
+                      <optgroup label="🦎 Animaux">
+                        <option value="Procambarus clarkii">
+                          Procambarus clarkii (Écrevisse rouge)
+                        </option>
+                        <option value="Trachemys scripta">
+                          Trachemys scripta (Tortue de Floride)
+                        </option>
+                        <option value="Rattus norvegicus">
+                          Rattus norvegicus (Rat surmulot)
+                        </option>
+                        <option value="Mus musculus">
+                          Mus musculus (Souris domestique)
+                        </option>
+                        <option value="Gambusia affinis">
+                          Gambusia affinis (Gambusie)
+                        </option>
+                      </optgroup>
+                    </select>
+                  </div>
+                  <div class="col-md-5">
+                    <label for="region" class="form-label">Gouvernorat</label>
+                    <select class="form-select" id="region" required>
+                      <option value="">-- Choisir un gouvernorat --</option>
+                      <optgroup label="Nord">
+                        <option value="Tunis">Tunis</option>
+                        <option value="Ariana">Ariana</option>
+                        <option value="Ben Arous">Ben Arous</option>
+                        <option value="Manouba">Manouba</option>
+                        <option value="Bizerte">Bizerte</option>
+                        <option value="Nabeul">Nabeul</option>
+                        <option value="Zaghouan">Zaghouan</option>
+                        <option value="Béja">Béja</option>
+                        <option value="Jendouba">Jendouba</option>
+                        <option value="Kef">Kef</option>
+                        <option value="Siliana">Siliana</option>
+                      </optgroup>
+                      <optgroup label="Centre">
+                        <option value="Sousse">Sousse</option>
+                        <option value="Monastir">Monastir</option>
+                        <option value="Mahdia">Mahdia</option>
+                        <option value="Sfax">Sfax</option>
+                        <option value="Kairouan">Kairouan</option>
+                        <option value="Kasserine">Kasserine</option>
+                        <option value="Sidi Bouzid">Sidi Bouzid</option>
+                      </optgroup>
+                      <optgroup label="Sud">
+                        <option value="Gabès">Gabès</option>
+                        <option value="Médenine">Médenine</option>
+                        <option value="Tataouine">Tataouine</option>
+                        <option value="Gafsa">Gafsa</option>
+                        <option value="Tozeur">Tozeur</option>
+                        <option value="Kébili">Kébili</option>
+                      </optgroup>
+                    </select>
+                  </div>
+                  <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-custom w-100">
+                      Analyser
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Chargement -->
+          <div class="loading" id="loading">
+            <div class="spinner-border" role="status">
+              <span class="visually-hidden">Chargement...</span>
+            </div>
+            <p class="mt-2">Analyse en cours...</p>
+          </div>
+
+          <!-- Statistiques -->
+          <div id="statsSection" style="display: none">
+            <div class="row">
+              <div class="col-md-3">
+                <div class="stats-card text-center">
+                  <div class="stat-number" id="statInfested">0</div>
+                  <div class="stat-label">Zones infestées</div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="stats-card text-center">
+                  <div class="stat-number" id="statHighRisk">0</div>
+                  <div class="stat-label">Zones à risque élevé</div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="stats-card text-center">
+                  <div class="stat-number" id="statAvgProb">0%</div>
+                  <div class="stat-label">Probabilité moyenne</div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="stats-card text-center">
+                  <div class="stat-number" id="statMaxProb">0%</div>
+                  <div class="stat-label">Risque maximal</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Graphiques -->
+          <div id="chartsSection" style="display: none">
+            <div class="row">
+              <div class="col-md-6">
+                <div class="card">
+                  <div class="card-body">
+                    <h5 class="card-title">
+                      📊 Distribution des niveaux de risque
+                    </h5>
+                    <div class="chart-container">
+                      <canvas id="riskDistributionChart"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card">
+                  <div class="card-body">
+                    <h5 class="card-title">📈 Évolution des probabilités</h5>
+                    <div class="chart-container">
+                      <canvas id="probabilityChart"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Carte -->
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title">🗺️ Carte des risques d'invasion</h3>
+              <div id="map"></div>
+            </div>
+          </div>
+
+          <!-- Légende -->
+          <div class="legend">
+            <h5>📊 Légende</h5>
+            <div class="legend-item">
+              <div class="legend-color" style="background-color: #e74c3c"></div>
+              <span
+                ><strong>Zone infestée</strong> - Présence confirmée en
+                2024</span
+              >
+            </div>
+            <div class="legend-item">
+              <div class="legend-color" style="background-color: #f39c12"></div>
+              <span
+                ><strong>Risque élevé</strong> - Probabilité >70% d'invasion en
+                2025</span
+              >
+            </div>
+            <div class="legend-item">
+              <div class="legend-color" style="background-color: #3498db"></div>
+              <span><strong>Risque moyen</strong> - Probabilité 40-70%</span>
+            </div>
+          </div>
+
+          <!-- Boutons d'export -->
+          <div class="text-center mt-4 mb-5">
+            <button class="btn btn-custom btn-lg" id="downloadPDF">
+              <i class="fas fa-file-pdf"></i> Télécharger le Rapport PDF
+            </button>
+            <button class="btn btn-custom btn-excel btn-lg" id="downloadExcel">
+              <i class="fas fa-file-excel"></i> Exporter vers Excel
+            </button>
+          </div>
+        </div>
+
+        <!-- ========== ONGLET 2: IMAGERIE SATELLITE ========== -->
+        <div class="tab-pane fade" id="satellite" role="tabpanel">
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title">🛰️ Analyse d'Imagerie Satellite (NDVI)</h3>
+              <p class="text-muted">
+                L'indice NDVI (Normalized Difference Vegetation Index) permet de
+                détecter la santé de la végétation et les changements anormaux
+                qui pourraient indiquer une invasion.
+              </p>
+
+              <form id="satelliteForm" class="mt-4">
+                <div class="row">
+                  <div class="col-md-10">
+                    <label for="satelliteRegion" class="form-label"
+                      >Gouvernorat à analyser</label
+                    >
+                    <select class="form-select" id="satelliteRegion" required>
+                      <option value="">-- Choisir un gouvernorat --</option>
+                      <option value="Tunis">Tunis</option>
+                      <option value="Sousse">Sousse</option>
+                      <option value="Sfax">Sfax</option>
+                      <option value="Bizerte">Bizerte</option>
+                      <option value="Gabès">Gabès</option>
+                      <option value="Kairouan">Kairouan</option>
+                    </select>
+                  </div>
+                  <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-satellite w-100">
+                      <i class="fas fa-satellite-dish"></i> Analyser
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+              <div id="satelliteLoading" class="loading">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Analyse satellite en cours...</p>
+              </div>
+
+              <div id="satelliteResults" style="display: none" class="mt-4">
+                <h4>Résultats de l'analyse NDVI</h4>
+                <div class="row mt-3">
+                  <div class="col-md-3">
+                    <div class="stats-card text-center">
+                      <div class="stat-number text-success" id="ndviHealthy">
+                        0
+                      </div>
+                      <div class="stat-label">Végétation saine (>0.6)</div>
+                    </div>
+                  </div>
+                  <div class="col-md-3">
+                    <div class="stats-card text-center">
+                      <div class="stat-number text-warning" id="ndviModerate">
+                        0
+                      </div>
+                      <div class="stat-label">Végétation modérée (0.4-0.6)</div>
+                    </div>
+                  </div>
+                  <div class="col-md-3">
+                    <div class="stats-card text-center">
+                      <div class="stat-number text-danger" id="ndviSparse">
+                        0
+                      </div>
+                      <div class="stat-label">Végétation faible (<0.4)</div>
+                    </div>
+                  </div>
+                  <div class="col-md-3">
+                    <div class="stats-card text-center">
+                      <div class="stat-number text-primary" id="ndviChanges">
+                        0
+                      </div>
+                      <div class="stat-label">Changements détectés</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card mt-3">
+                  <div class="card-body">
+                    <h5>Interprétation NDVI</h5>
+                    <table class="table table-sm">
+                      <thead>
+                        <tr>
+                          <th>Valeur NDVI</th>
+                          <th>Signification</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <span class="ndvi-indicator ndvi-high">0.6+</span>
+                          </td>
+                          <td>Végétation dense et saine</td>
+                          <td>Surveillance standard</td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="ndvi-indicator ndvi-medium"
+                              >0.4-0.6</span
+                            >
+                          </td>
+                          <td>Végétation modérée</td>
+                          <td>Surveillance accrue</td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="ndvi-indicator ndvi-low"><0.4</span>
+                          </td>
+                          <td>Végétation faible ou sol nu</td>
+                          <td>Investigation sur terrain</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <div class="alert alert-info mt-3">
+                      <strong>Note:</strong> Les changements brusques de NDVI
+                      peuvent indiquer une invasion d'espèces. Une augmentation
+                      soudaine peut signaler la colonisation par des espèces à
+                      croissance rapide.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== ONGLET 3: SIGNALEMENTS CITOYENS ========== -->
+        <div class="tab-pane fade" id="reports" role="tabpanel">
+          <div class="row">
+            <div class="col-md-8">
+              <div class="card">
+                <div class="card-body">
+                  <h3 class="card-title">📢 Signalements récents</h3>
+                  <div id="reportsList">
+                    <p class="text-muted">Chargement des signalements...</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="card">
+                <div class="card-body">
+                  <h5 class="card-title">📊 Statistiques</h5>
+                  <div id="reportsStats">
+                    <p class="text-muted">Chargement...</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bouton flottant pour signalement -->
+    <div class="fab-container">
+      <button
+        class="fab-button"
+        id="fabReport"
+        data-bs-toggle="modal"
+        data-bs-target="#reportModal"
+        title="Signaler une espèce invasive"
+      >
+        <i class="fas fa-plus"></i>
+      </button>
+    </div>
+
+    <!-- Modal Signalement Citoyen -->
+    <div class="modal fade" id="reportModal" tabindex="-1">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-camera"></i> Signaler une Espèce Invasive
+            </h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <form id="citizenReportForm">
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="reportSpecies" class="form-label"
+                      >Espèce observée *</label
+                    >
+                    <select class="form-select" id="reportSpecies" required>
+                      <option value="">-- Sélectionner --</option>
+                      <optgroup label="🌿 Plantes">
+                        <option value="Ambrosia artemisiifolia">
+                          Ambroisie
+                        </option>
+                        <option value="Lantana camara">Lantanier</option>
+                        <option value="Acacia saligna">Acacia</option>
+                        <option value="Eichhornia crassipes">
+                          Jacinthe d'eau
+                        </option>
+                        <option value="Opuntia ficus-indica">
+                          Figuier de Barbarie
+                        </option>
+                        <option value="Carpobrotus edulis">
+                          Griffe de sorcière
+                        </option>
+                      </optgroup>
+                      <optgroup label="🦎 Animaux">
+                        <option value="Procambarus clarkii">
+                          Écrevisse rouge
+                        </option>
+                        <option value="Trachemys scripta">
+                          Tortue de Floride
+                        </option>
+                        <option value="Rattus norvegicus">Rat surmulot</option>
+                        <option value="Mus musculus">Souris domestique</option>
+                        <option value="Gambusia affinis">Gambusie</option>
+                      </optgroup>
+                      <option value="Autre">
+                        Autre (préciser dans description)
+                      </option>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="reportRegion" class="form-label"
+                      >Gouvernorat *</label
+                    >
+                    <select class="form-select" id="reportRegion" required>
+                      <option value="">-- Sélectionner --</option>
+                      <option value="Tunis">Tunis</option>
+                      <option value="Ariana">Ariana</option>
+                      <option value="Sousse">Sousse</option>
+                      <option value="Sfax">Sfax</option>
+                      <option value="Bizerte">Bizerte</option>
+                      <option value="Nabeul">Nabeul</option>
+                      <option value="Gabès">Gabès</option>
+                      <option value="Kairouan">Kairouan</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label for="reportLocation" class="form-label"
+                  >Lieu précis</label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  id="reportLocation"
+                  placeholder="Ex: Parc urbain, Route de..."
+                />
+              </div>
+
+              <div class="mb-3">
+                <label for="reportDescription" class="form-label"
+                  >Description de l'observation *</label
+                >
+                <textarea
+                  class="form-control"
+                  id="reportDescription"
+                  rows="3"
+                  required
+                  placeholder="Décrivez ce que vous avez observé (taille, quantité, comportement...)"
+                ></textarea>
+              </div>
+
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="reportLat" class="form-label">Latitude</label>
+                    <input
+                      type="number"
+                      step="0.0001"
+                      class="form-control"
+                      id="reportLat"
+                      placeholder="Ex: 35.8245"
+                    />
+                    <small class="text-muted"
+                      >Utilisez votre GPS ou cliquez sur la carte</small
+                    >
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="mb-3">
+                    <label for="reportLon" class="form-label">Longitude</label>
+                    <input
+                      type="number"
+                      step="0.0001"
+                      class="form-control"
+                      id="reportLon"
+                      placeholder="Ex: 10.6347"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label for="reportPhoto" class="form-label"
+                  >Photo de l'observation</label
+                >
+                <input
+                  type="file"
+                  class="form-control"
+                  id="reportPhoto"
+                  accept="image/*"
+                />
+                <small class="text-muted"
+                  >Une photo aide grandement à l'identification</small
+                >
+                <div id="photoPreview"></div>
+              </div>
+
+              <hr />
+
+              <h6>Vos coordonnées</h6>
+              <div class="row">
+                <div class="col-md-4">
+                  <div class="mb-3">
+                    <label for="reportName" class="form-label">Nom *</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="reportName"
+                      required
+                    />
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="mb-3">
+                    <label for="reportPhone" class="form-label"
+                      >Téléphone</label
+                    >
+                    <input
+                      type="tel"
+                      class="form-control"
+                      id="reportPhone"
+                      placeholder="+216..."
+                    />
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="mb-3">
+                    <label for="reportEmail" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="reportEmail" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="alert alert-success">
+                <i class="fas fa-info-circle"></i> Votre signalement sera
+                vérifié par nos experts avant validation. Vous serez contacté si
+                nécessaire.
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              Annuler
+            </button>
+            <button type="button" class="btn btn-report" id="submitReport">
+              <i class="fas fa-paper-plane"></i> Envoyer le signalement
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- jsPDF pour générer les PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Chart.js pour les graphiques -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- SheetJS pour Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+    <!-- html2canvas pour capturer la carte -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+    <!-- Notre script JavaScript (version améliorée séparée) -->
+    <script src="./app.js"></script>
+  </body>
+</html>
